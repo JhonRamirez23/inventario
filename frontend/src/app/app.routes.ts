@@ -30,6 +30,12 @@ export const routes: Routes = [
         data: { roles: ['SUPERADMIN', 'NOMINA'] },
         loadChildren: () => import('./features/payroll/payroll.routes').then((m) => m.PAYROLL_ROUTES),
       },
+      {
+        path: 'usuarios',
+        canActivate: [roleGuard],
+        data: { roles: ['SUPERADMIN'] },
+        loadChildren: () => import('./features/users/users.routes').then((m) => m.USER_ROUTES),
+      },
     ],
   },
   { path: '**', redirectTo: '' },
