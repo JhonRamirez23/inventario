@@ -84,6 +84,17 @@ public class ProductService {
         product.deactivate(clock.instant());
     }
 
+    @Transactional
+    public Product increaseStock(UUID id, int quantity) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado"));
+        if (!product.isActive()) {
+            throw new IllegalArgumentException("No se puede comprar un producto inactivo");
+        }
+        product.increaseStock(quantity, clock.instant());
+        return product;
+    }
+
     private Category category(UUID id) {
         return categoryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Categoría no encontrada"));

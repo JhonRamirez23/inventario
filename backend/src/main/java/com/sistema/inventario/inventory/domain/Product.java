@@ -83,6 +83,14 @@ public class Product {
         this.updatedAt = now;
     }
 
+    public void increaseStock(int quantity, Instant now) {
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("La cantidad debe ser mayor que cero");
+        }
+        this.stock += quantity;
+        this.updatedAt = now;
+    }
+
     public UUID getId() { return id; }
     public Category getCategory() { return category; }
     public String getSku() { return sku; }
