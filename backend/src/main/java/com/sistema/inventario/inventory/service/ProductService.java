@@ -12,6 +12,7 @@ import com.sistema.inventario.shared.web.ResourceNotFoundException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -59,10 +60,18 @@ public class ProductService {
 
     @Transactional
     public ProductResponse create(ProductCreateRequest request) {
+        String sku = request.sku().trim();
+        if (productRepository.existsBySku(sku)) {
+            throw new ProductAlreadyExistsException(sku);
+        }
         Category category = category(request.categoryId());
-        Product product = new Product(UUID.randomUUID(), category, request.sku().trim(), request.name().trim(),
+        Product product = new Product(UUID.randomUUID(), category, sku, request.name().trim(),
                 request.description(), request.unitPrice(), clock.instant());
-        return toResponse(productRepository.saveAndFlush(product));
+        try {
+            return toResponse(productRepository.saveAndFlush(product));
+        } catch (DataIntegrityViolationException exception) {
+            throw new ProductAlreadyExistsException(sku);
+        }
     }
 
     @Transactional

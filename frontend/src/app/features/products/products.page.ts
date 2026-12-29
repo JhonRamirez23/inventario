@@ -14,7 +14,8 @@ import { apiDetail, apiFieldErrors } from '../../core/api/api-error';
       <div class="heading-stat"><span class="stat-icon">▦</span><div><strong>{{ result()?.totalElements ?? 0 }}</strong><small>productos registrados</small></div></div>
     </div>
     <section class="panel">
-      <div class="section-head"><div><h2>Catálogo</h2><p class="muted">Filtra y edita los datos del producto.</p></div><span class="subtle-tag">{{ result()?.totalElements ?? 0 }} resultados</span></div>
+      <div class="section-head"><div><h2>Catálogo</h2><p class="muted">Filtra y edita los datos del producto.</p></div><div class="section-head-actions"><span class="subtle-tag">{{ result()?.totalElements ?? 0 }} resultados</span><button class="button button-primary" type="button" (click)="create()" [disabled]="!categories().length">Nuevo producto</button></div></div>
+      @if (!loading() && !categories().length) { <div class="notice">No hay categorías disponibles para crear productos.</div> }
       <div class="filter-row">
         <label class="search-box"><span>⌕</span><input aria-label="Buscar producto" [value]="query()" (input)="setQuery($any($event.target).value)" placeholder="Buscar por nombre o SKU" /></label>
         <select aria-label="Filtrar por categoría" [value]="categoryId()" (change)="setCategory($any($event.target).value)"><option value="">Todas las categorías</option>@for (category of categories(); track category.id) { <option [value]="category.id">{{ category.name }}</option> }</select>
@@ -31,18 +32,18 @@ import { apiDetail, apiFieldErrors } from '../../core/api/api-error';
         <div class="table-footer"><span>Mostrando página {{ (result()?.page ?? 0) + 1 }} de {{ result()?.totalPages ?? 1 }}</span><div class="pager"><button class="button button-small button-soft" [disabled]="page() === 0" (click)="changePage(-1)">Anterior</button><button class="button button-small button-soft" [disabled]="page() + 1 >= (result()?.totalPages ?? 0)" (click)="changePage(1)">Siguiente</button></div></div>
       } @else if (!loading()) { <div class="empty-state"><span class="empty-icon">⌕</span><strong>No encontramos productos</strong><span>Prueba con otro filtro.</span></div> }
     </section>
-    @if (selected()) {
+    @if (editorOpen()) {
       <div class="modal-backdrop" (click)="closeEditor()" (keydown.escape)="closeEditor()">
-        <section class="dialog panel" role="dialog" aria-modal="true" aria-labelledby="edit-title" (click)="$event.stopPropagation()">
-          <div class="section-head"><div><span class="eyebrow accent">ACTUALIZAR CATÁLOGO</span><h2 id="edit-title">Editar producto</h2></div><button class="icon-button" type="button" aria-label="Cerrar" (click)="closeEditor()">×</button></div>
+        <section class="dialog panel" role="dialog" aria-modal="true" aria-labelledby="product-editor-title" (click)="$event.stopPropagation()">
+          <div class="section-head"><div><span class="eyebrow accent">{{ selected() ? 'ACTUALIZAR CATÁLOGO' : 'AMPLIAR CATÁLOGO' }}</span><h2 id="product-editor-title">{{ selected() ? 'Editar producto' : 'Nuevo producto' }}</h2></div><button class="icon-button" type="button" aria-label="Cerrar" (click)="closeEditor()">×</button></div>
           <form [formGroup]="form" (ngSubmit)="save()" class="form-grid">
             <label>Nombre<input formControlName="name" />@if (fieldErrors()['name']) { <small class="field-error">{{ fieldErrors()['name'] }}</small> }</label>
             <label>SKU<input formControlName="sku" />@if (fieldErrors()['sku']) { <small class="field-error">{{ fieldErrors()['sku'] }}</small> }</label>
             <label>Categoría<select formControlName="categoryId">@for (category of categories(); track category.id) { <option [value]="category.id">{{ category.name }}</option> }</select>@if (fieldErrors()['categoryId']) { <small class="field-error">{{ fieldErrors()['categoryId'] }}</small> }</label>
             <label>Precio unitario<input type="number" min="0" step="0.01" formControlName="unitPrice" />@if (fieldErrors()['unitPrice']) { <small class="field-error">{{ fieldErrors()['unitPrice'] }}</small> }</label>
             <label class="full-width">Descripción<textarea rows="3" formControlName="description"></textarea>@if (fieldErrors()['description']) { <small class="field-error">{{ fieldErrors()['description'] }}</small> }</label>
-            @if (editorMessage()) { <div class="notice notice-error full-width">{{ editorMessage() }} @if (conflict()) { <button class="text-button" type="button" (click)="reloadSelected()">Recargar versión</button> }</div> }
-            <div class="dialog-actions full-width"><button class="button button-soft" type="button" (click)="closeEditor()">Cancelar</button><button class="button button-primary" type="submit" [disabled]="form.invalid || saving()">{{ saving() ? 'Guardando…' : 'Guardar cambios' }}</button></div>
+            @if (editorMessage()) { <div class="notice notice-error full-width">{{ editorMessage() }} @if (conflict() && selected()) { <button class="text-button" type="button" (click)="reloadSelected()">Recargar versión</button> }</div> }
+            <div class="dialog-actions full-width"><button class="button button-soft" type="button" (click)="closeEditor()">Cancelar</button><button class="button button-primary" type="submit" [disabled]="form.invalid || saving()">{{ saving() ? 'Guardando…' : selected() ? 'Guardar cambios' : 'Crear producto' }}</button></div>
           </form>
         </section>
       </div>
@@ -61,6 +62,7 @@ export class ProductsPage implements OnInit {
   protected readonly message = signal('');
   protected readonly isError = signal(false);
   protected readonly selected = signal<Product | null>(null);
+  protected readonly editorOpen = signal(false);
   protected readonly editorMessage = signal('');
   protected readonly fieldErrors = signal<Record<string, string>>({});
   protected readonly saving = signal(false);
@@ -89,10 +91,18 @@ export class ProductsPage implements OnInit {
 
   edit(product: Product): void {
     this.selected.set(product); this.editorMessage.set(''); this.fieldErrors.set({}); this.conflict.set(false);
+    this.editorOpen.set(true);
     this.form.setValue({ categoryId: product.categoryId, sku: product.sku, name: product.name, description: product.description ?? '', unitPrice: product.unitPrice });
   }
 
-  closeEditor(): void { this.selected.set(null); }
+  create(): void {
+    if (!this.categories().length) return;
+    this.selected.set(null); this.editorOpen.set(true); this.editorMessage.set('');
+    this.fieldErrors.set({}); this.conflict.set(false);
+    this.form.reset({ categoryId: this.categories()[0].id, sku: '', name: '', description: '', unitPrice: 0 });
+  }
+
+  closeEditor(): void { this.editorOpen.set(false); this.selected.set(null); }
 
   reloadSelected(): void {
     const current = this.selected();
@@ -106,12 +116,20 @@ export class ProductsPage implements OnInit {
 
   save(): void {
     const selected = this.selected();
-    if (!selected || this.form.invalid || this.saving()) return;
+    if (this.form.invalid || this.saving()) return;
     this.saving.set(true); this.fieldErrors.set({}); this.editorMessage.set(''); this.conflict.set(false);
     const value = this.form.getRawValue();
     const payload: ProductWrite = { ...value, description: value.description.trim() || null };
-    this.api.update(selected.id, payload, selected.version).subscribe({
-      next: () => { this.saving.set(false); this.closeEditor(); this.isError.set(false); this.load(); this.message.set('Producto actualizado.'); },
+    const request = selected
+      ? this.api.update(selected.id, payload, selected.version)
+      : this.api.create(payload);
+    request.subscribe({
+      next: () => {
+        this.saving.set(false); this.closeEditor(); this.isError.set(false);
+        if (!selected) { this.query.set(''); this.categoryId.set(''); }
+        this.page.set(0); this.load();
+        this.message.set(selected ? 'Producto actualizado.' : 'Producto creado.');
+      },
       error: (error: unknown) => {
         this.saving.set(false); this.fieldErrors.set(apiFieldErrors(error));
         this.conflict.set((error as { status?: number }).status === 409);
