@@ -16,12 +16,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/products")
 public class ProductController {
     private final ProductService productService;
 
@@ -29,7 +27,7 @@ public class ProductController {
         this.productService = productService;
     }
 
-    @GetMapping
+    @GetMapping("/api/products")
     @PreAuthorize("hasAnyRole('SUPERADMIN', 'COMPRAS')")
     public ProductPageResponse findAll(@RequestParam(required = false) String q,
                                        @RequestParam(required = false) UUID categoryId,
@@ -39,20 +37,20 @@ public class ProductController {
         return productService.findAll(q, categoryId, page, size, sort);
     }
 
-    @PostMapping
+    @PostMapping({"/api/products", "/api/productos"})
     @PreAuthorize("hasAnyRole('SUPERADMIN', 'COMPRAS')")
     public ResponseEntity<ProductResponse> create(@Valid @RequestBody ProductCreateRequest request) {
         ProductResponse response = productService.create(request);
         return ResponseEntity.created(URI.create("/api/products/" + response.id())).body(response);
     }
 
-    @PutMapping("/{id}")
+    @PutMapping("/api/products/{id}")
     @PreAuthorize("hasAnyRole('SUPERADMIN', 'COMPRAS')")
     public ProductResponse update(@PathVariable UUID id, @Valid @RequestBody ProductUpdateRequest request) {
         return productService.update(id, request);
     }
 
-    @DeleteMapping("/{id}")
+    @DeleteMapping("/api/products/{id}")
     @PreAuthorize("hasRole('SUPERADMIN')")
     public ResponseEntity<Void> deactivate(@PathVariable UUID id) {
         productService.deactivate(id);

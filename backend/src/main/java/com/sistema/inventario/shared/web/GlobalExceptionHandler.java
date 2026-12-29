@@ -2,6 +2,7 @@ package com.sistema.inventario.shared.web;
 
 import com.sistema.inventario.auth.service.AuthException;
 import com.sistema.inventario.auth.service.UserAlreadyExistsException;
+import com.sistema.inventario.inventory.service.ProductAlreadyExistsException;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -54,6 +55,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     ProblemDetail duplicate() {
         return problem(HttpStatus.CONFLICT, "El producto ya existe o viola una restricción");
+    }
+
+    @ExceptionHandler(ProductAlreadyExistsException.class)
+    ProblemDetail duplicateProduct(ProductAlreadyExistsException exception) {
+        return problem(HttpStatus.CONFLICT, exception.getMessage());
     }
 
     @ExceptionHandler(UserAlreadyExistsException.class)
