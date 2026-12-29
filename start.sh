@@ -46,7 +46,7 @@ if [[ -z "${DB_CONTAINER_ID}" ]]; then
   exit 1
 fi
 
-for attempt in {1..90}; do
+for attempt in {1..60}; do
   health_status="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}no-healthcheck{{end}}' "${DB_CONTAINER_ID}" 2>/dev/null || true)"
   if [[ "${health_status}" == "healthy" ]]; then break; fi
   if [[ "${health_status}" == "unhealthy" ]]; then
@@ -54,8 +54,8 @@ for attempt in {1..90}; do
     docker compose logs db >&2
     exit 1
   fi
-  if [[ "${attempt}" -eq 90 ]]; then
-    echo "PostgreSQL no alcanzó el estado saludable en 180 segundos (estado: ${health_status})." >&2
+  if [[ "${attempt}" -eq 60 ]]; then
+    echo "PostgreSQL no alcanzó el estado saludable en 120 segundos (estado: ${health_status})." >&2
     docker compose logs db >&2
     exit 1
   fi
@@ -66,20 +66,22 @@ cd "${ROOT_DIR}/backend"
 ./mvnw spring-boot:run > "${ROOT_DIR}/backend.log" 2>&1 &
 BACKEND_PID=$!
 
-for attempt in {1..90}; do
-  http_status="$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8081/api/health || true)"
-  if [[ "${http_status}" != "000" ]]; then break; fi
+for attempt in {1..60}; do
+  health_response="$(curl --silent --show-error --max-time 1 --write-out $'\n%{http_code}' http://127.0.0.1:8081/api/health 2>/dev/null || true)"
+  http_status="${health_response##*$'\n'}"
+  health_body="${health_response%$'\n'*}"
+  if [[ "${http_status}" == "200" && "${health_body//[[:space:]]/}" == '{"status":"UP"}' ]]; then break; fi
   if ! kill -0 "${BACKEND_PID}" 2>/dev/null; then
     echo "El backend terminó antes de estar saludable." >&2
     tail -n 80 "${ROOT_DIR}/backend.log" >&2
     exit 1
   fi
-  if [[ "${attempt}" -eq 90 ]]; then
-    echo "El backend no alcanzó el estado saludable en 180 segundos." >&2
+  if [[ "${attempt}" -eq 60 ]]; then
+    echo "El backend no alcanzó el estado saludable en 120 segundos (HTTP ${http_status:-sin respuesta})." >&2
     tail -n 80 "${ROOT_DIR}/backend.log" >&2
     exit 1
   fi
-  sleep 2
+  sleep 1
 done
 
 cd "${ROOT_DIR}/frontend"
