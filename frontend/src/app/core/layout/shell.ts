@@ -19,6 +19,9 @@ import { AuthService } from '../auth/auth.service';
           @if (can('NOMINA')) {
             <a routerLink="/nomina" routerLinkActive="active"><span class="nav-icon">♙</span>Empleados y nómina</a>
           }
+          @if (isSuperadmin) {
+            <a routerLink="/usuarios" routerLinkActive="active"><span class="nav-icon">＋</span>Usuarios</a>
+          }
         </nav>
         <div class="sidebar-foot"><span class="status-dot"></span> Sistema conectado</div>
       </aside>
@@ -35,6 +38,10 @@ import { AuthService } from '../auth/auth.service';
 export class Shell {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+
+  get isSuperadmin(): boolean {
+    return this.auth.session()?.roles.includes('SUPERADMIN') ?? false;
+  }
 
   can(role: 'COMPRAS' | 'NOMINA'): boolean {
     const roles = this.auth.session()?.roles ?? [];
