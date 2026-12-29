@@ -14,6 +14,10 @@ export class ProductService {
     return this.http.get<ProductPage>('/api/products', { params });
   }
 
+  create(product: ProductWrite): Observable<Product> {
+    return this.http.post<Product>('/api/productos', product);
+  }
+
   update(id: string, product: ProductWrite, version: number): Observable<Product> {
     return this.http.put<Product>(`/api/products/${id}`, { ...product, version });
   }
