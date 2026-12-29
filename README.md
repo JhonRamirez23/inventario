@@ -23,3 +23,10 @@ Servicios locales:
 La configuración local puede copiarse desde `.env.example`. No subir `.env` al
 repositorio. `start.sh` usa `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` y
 `POSTGRES_PORT` también para configurar la conexión del backend.
+
+## Usuarios y datos de demostración
+
+Con el perfil `demo` se cargan los usuarios `superadmin`, `compras` y `nomina`.
+La contraseña inicial para los tres es `Demo2026*`; puedes cambiarla con la variable
+`DEMO_PASSWORD` antes de iniciar la aplicación. El cargador también prepara cinco
+categorías, quince productos y tres empleados para probar inventario y liquidación.
