@@ -1,4 +1,7 @@
 import { Routes } from '@angular/router';
-import { UsersPage } from './users.page';
-
-export const USER_ROUTES: Routes = [{ path: '', component: UsersPage }];
+export const USER_ROUTES: Routes = [
+  {
+    path: '',
+    loadComponent: () => import('./pages/users.page').then((module) => module.UsersPage),
+  },
+];

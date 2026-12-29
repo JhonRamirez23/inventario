@@ -1,7 +1,8 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { apiDetail, apiFieldErrors } from '../../core/api/api-error';
-import { UsersService } from './users.service';
+import { apiDetail, apiFieldErrors } from '../../../core/api/api-error';
+import { UsersService } from '../data-access/users.service';
 
 @Component({
   standalone: true,
@@ -31,7 +32,7 @@ import { UsersService } from './users.service';
             <option value="NOMINA">Nómina</option>
           </select>
         </div>
-        @if (message()) { <div class="notice" role="status">{{ message() }}</div> }
+        @if (message()) { <div class="notice" [class.notice-error]="isError()" [attr.role]="isError() ? 'alert' : 'status'">{{ message() }}</div> }
         <div class="form-actions"><button class="button button-primary" type="submit" [disabled]="form.invalid || busy()">{{ busy() ? 'Creando…' : 'Crear usuario' }}</button></div>
       </form>
     </section>
@@ -46,6 +47,7 @@ export class UsersPage {
     role: ['COMPRAS' as 'COMPRAS' | 'NOMINA', Validators.required],
   });
   protected readonly message = signal('');
+  protected readonly isError = signal(false);
   protected readonly fieldErrors = signal<Record<string, string>>({});
   protected readonly busy = signal(false);
 
@@ -53,16 +55,21 @@ export class UsersPage {
     if (this.form.invalid || this.busy()) return;
     this.busy.set(true);
     this.message.set('');
+    this.isError.set(false);
     this.fieldErrors.set({});
     this.users.create(this.form.getRawValue()).subscribe({
       next: (user) => {
         this.busy.set(false);
         this.form.reset({ username: '', password: '', role: 'COMPRAS' });
+        this.isError.set(false);
         this.message.set(`Usuario ${user.username} creado con rol ${user.role}.`);
       },
       error: (error: unknown) => {
         this.busy.set(false);
-        this.message.set(apiDetail(error, 'No fue posible crear el usuario.'));
+        this.isError.set(true);
+        this.message.set(error instanceof HttpErrorResponse && error.status === 409
+          ? 'Ese nombre de usuario ya existe. Elige otro para continuar.'
+          : apiDetail(error, 'No fue posible crear el usuario.'));
         this.fieldErrors.set(apiFieldErrors(error));
       },
     });

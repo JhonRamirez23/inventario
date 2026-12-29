@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { UserCreateRequest, UserResponse } from './users.models';
+import { UserCreateRequest, UserResponse } from '../models/users.models';
 
 @Injectable({ providedIn: 'root' })
 export class UsersService {
