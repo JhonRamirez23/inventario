@@ -23,9 +23,3 @@ Servicios locales:
 La configuración local puede copiarse desde `.env.example`. No subir `.env` al
 repositorio. `start.sh` usa `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` y
 `POSTGRES_PORT` también para configurar la conexión del backend.
-
-## Fase 0
-
-Incluye el esqueleto Spring Boot/Angular, PostgreSQL 17 en Compose y la migración
-Flyway `V1` para usuarios, inventario, compras y nómina. Las reglas de negocio,
-autenticación y pantallas se implementarán en las fases siguientes.

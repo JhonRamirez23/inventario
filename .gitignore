@@ -1,0 +1,20 @@
+# Instrucciones y documentación de trabajo local
+/.agents/
+/docs/
+/AGENTS.md
+
+# Configuración y secretos locales
+/.env
+
+# Archivos generados por la ejecución local
+/backend.log
+/backend/target/
+/frontend/node_modules/
+/frontend/dist/
+/frontend/.angular/
+
+# Archivos del sistema y del IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
