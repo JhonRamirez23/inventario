@@ -1,6 +1,7 @@
 package com.sistema.inventario;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -15,6 +16,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import java.util.UUID;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -35,6 +38,18 @@ class AuthorizationIT {
     void authenticatedUserWithoutRequiredRoleReturnsProblemDetail403() throws Exception {
         mockMvc.perform(get("/test/role-probe").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt()
                 .jwt(jwt -> jwt.claim("roles", java.util.List.of("NOMINA")))))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.errors").isArray());
+    }
+
+    @Test
+    void nominaCannotRegisterPurchase() throws Exception {
+        mockMvc.perform(post("/api/purchases")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("nomina").roles("NOMINA"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"items\":[{\"productId\":\"%s\",\"quantity\":1,\"unitPrice\":10.00}]}"
+                                .formatted(UUID.randomUUID())))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403))
                 .andExpect(jsonPath("$.errors").isArray());
