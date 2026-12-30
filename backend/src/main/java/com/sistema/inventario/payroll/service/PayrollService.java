@@ -45,7 +45,7 @@ public class PayrollService {
     @Transactional
     public PayrollRunResponse liquidate(PayrollRunRequest request) {
         if (request.periodEnd().isBefore(request.periodStart())) {
-            throw new IllegalArgumentException("periodEnd debe ser igual o posterior a periodStart");
+            throw new IllegalArgumentException("El periodo final debe ser igual o posterior al periodo inicial");
         }
         List<Employee> employees = employeeRepository.findAllByActiveTrueOrderByLastNameAscFirstNameAsc();
         PayrollRun run = new PayrollRun(UUID.randomUUID(), request.periodStart(), request.periodEnd(), clock.instant());

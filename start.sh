@@ -63,8 +63,13 @@ for attempt in {1..60}; do
 done
 
 cd "${ROOT_DIR}/backend"
+
+echo "Iniciando backend Java - Spring Boot"
 ./mvnw spring-boot:run > "${ROOT_DIR}/backend.log" 2>&1 &
 BACKEND_PID=$!
+
+echo "Backend ejecutándose en segundo plano"
+echo "Esperando a que el backend esté disponible..."
 
 for attempt in {1..60}; do
   health_response="$(curl --silent --show-error --max-time 1 --write-out $'\n%{http_code}' http://127.0.0.1:8081/api/health 2>/dev/null || true)"
@@ -84,5 +89,17 @@ for attempt in {1..60}; do
   sleep 1
 done
 
+echo "Backend Java iniciando correctamente."
+echo "API disponible en http://localhost:8081"
+
 cd "${ROOT_DIR}/frontend"
+
+if [[ ! -d "node_modules" ]]; then
+  echo "Dependencias no encontradas. Instalando dependencias del frontend..."
+  npm ci
+else
+  echo "Las dependencias ya están instaladas."
+fi
+
+echo "Iniciando frontend Angular..."
 npm start -- --host 0.0.0.0

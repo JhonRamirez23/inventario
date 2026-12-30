@@ -1,7 +1,5 @@
 # Instrucciones y documentación de trabajo local
 /.agents/
-/docs/
-/AGENTS.md
 
 # Configuración y secretos locales
 /.env
@@ -18,3 +16,4 @@
 Thumbs.db
 .idea/
 .vscode/
+.kilo/
