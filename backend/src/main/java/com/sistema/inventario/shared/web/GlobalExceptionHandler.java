@@ -34,7 +34,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({BadCredentialsException.class, AuthException.class})
     ProblemDetail unauthorized() {
-        return problem(HttpStatus.UNAUTHORIZED, "Credenciales o refresh token inválidos");
+        return problem(HttpStatus.UNAUTHORIZED, "Usuario o contraseña inválidos");
     }
 
     @ExceptionHandler(AuthorizationDeniedException.class)

@@ -1,93 +1,103 @@
 # Sistema Inventarios
 
-MVP de inventario y nómina para una prueba técnica. El flujo principal registra la
-recepción de una compra y actualiza el inventario dentro de una transacción.
-
-## Qué incluye
-
-- Autenticación con access token JWT y refresh token en cookie HttpOnly.
-- Roles `SUPERADMIN`, `COMPRAS` y `NOMINA`, con autorización en backend.
-- Consulta y edición de productos, control de versión y desactivación por rol.
-- Registro de compras con actualización de existencias y movimientos de inventario.
-- Registro de empleados y liquidación simple por periodo.
-- Alta de usuarios `COMPRAS` y `NOMINA` por el superadmin.
-
-La liquidación usa el salario base completo como valor bruto, deducciones cero y neto
-igual al bruto. No prorratea días ni implementa cálculo legal colombiano.
-
-## Requisitos y arranque
-
-Requisitos: Java 21, Docker con Docker Compose, Node.js/npm, Bash y `curl`.
-
-Desde la raíz del repositorio:
+MVP de inventario y nómina para una prueba técnica.
 
 ```bash
 bash start.sh
 ```
 
-El script inicia PostgreSQL 17 mediante Docker Compose, espera su healthcheck hasta
-120 segundos, arranca el backend para que Flyway aplique las migraciones y espera
-hasta 120 segundos a que `GET /api/health` responda HTTP 200 con `{"status":"UP"}`.
-Solo entonces inicia Angular.
+Luego abre `http://localhost:4200`. Guía para usuarios: [Manual de usuario](MANUAL.md).
 
-Direcciones locales:
+## Problema y propuesta
+Un negocio de alimentos necesita saber qué tiene en bodega y quién puede modificarlo.
+Si las compras se anotan aparte, las existencias dejan de coincidir con lo recibido.
+La propuesta registra la recepción de una compra y actualiza el inventario en una sola
+transacción: se guarda todo o no se guarda nada. Se complementa con un módulo pequeño
+de empleados y liquidación, separado por roles.
+
+## Qué se construyó en este MVP
+- Autenticación con access token JWT y refresh token en cookie HttpOnly.
+- Roles `SUPERADMIN`, `COMPRAS` y `NOMINA`, con autorización en el backend.
+- Consulta, creación y edición de productos, control de versión y desactivación por rol.
+- Registro de compras con actualización de existencias y movimientos de inventario.
+- Registro de empleados y liquidación simple por periodo.
+- Alta de usuarios `COMPRAS` y `NOMINA` por el superadmin.
+
+## Qué queda para después
+- Reglas legales colombianas, prestaciones y prorrateo de la nómina. Hoy el bruto es el
+  salario base completo, las deducciones son cero y el neto es igual al bruto.
+- Empaquetar backend y Angular en contenedores. Compose solo levanta PostgreSQL.
+
+## Requisitos y arranque
+Java 21, Docker con Docker Compose, Node.js/npm, Bash (en Windows, Git Bash) y `curl`.
+
+`start.sh` levanta PostgreSQL 17, espera su healthcheck (hasta 120 s), arranca el
+backend para que Flyway aplique las migraciones, espera a que `GET /api/health`
+responda `{"status":"UP"}` (hasta 120 s) y solo entonces inicia Angular.
 
 | Servicio | Dirección |
 |---|---|
-| Angular | `http://localhost:4200` |
-| API y healthcheck | `http://localhost:8081` |
+| Aplicación | `http://localhost:4200` |
+| API | `http://localhost:8081` |
 | Healthcheck | `http://localhost:8081/api/health` |
 
-El Compose actual levanta PostgreSQL. Backend y frontend se ejecutan localmente desde
-`start.sh`.
+## Usuarios y datos de ejemplo
+El perfil `demo`, activado por `start.sh`, carga sin duplicar tres usuarios, cinco
+categorías, quince productos y tres empleados.
 
-## Configuración y datos demo
+| Usuario | Contraseña | Acceso |
+|---|---|---|
+| `superadmin` | `Demo2026*` | Todo, incluidos los usuarios |
+| `compras` | `Demo2026*` | Productos y compras |
+| `nomina` | `Demo2026*` | Empleados y nómina |
 
-Puedes copiar `.env.example` a `.env` y cambiar los valores antes de iniciar. El
-archivo `.env` es local y no debe agregarse al repositorio. Las variables disponibles
-son:
+## Configuración
+Opcionalmente, copia `.env.example` a `.env`. No subas `.env` al repositorio.
 
 | Variable | Uso | Valor predeterminado |
 |---|---|---|
-| `POSTGRES_DB` | Base de datos PostgreSQL | `inventario` |
-| `POSTGRES_USER` | Usuario PostgreSQL | `inventario` |
-| `POSTGRES_PASSWORD` | Contraseña PostgreSQL | `inventario` |
-| `POSTGRES_PORT` | Puerto local de PostgreSQL | `5432` |
+| `POSTGRES_DB` | Base de datos | `inventario` |
+| `POSTGRES_USER` | Usuario de la base | `inventario` |
+| `POSTGRES_PASSWORD` | Contraseña de la base | `inventario` |
+| `POSTGRES_PORT` | Puerto de PostgreSQL | `5432` |
 | `SERVER_PORT` | Puerto del backend | `8081` |
-| `JWT_SECRET` | Secreto para firmar JWT | Valor de desarrollo en `application.yaml` |
-| `REFRESH_COOKIE_SECURE` | Marca Secure de la cookie refresh | `false` |
-| `CORS_ALLOWED_ORIGINS` | Orígenes CORS permitidos | `http://localhost:4200,http://localhost:8081` |
-| `DEMO_PASSWORD` | Contraseña de los usuarios demo | `Demo2026*` |
+| `JWT_SECRET` | Firma de los JWT | Valor de desarrollo en `application.yaml` |
+| `REFRESH_COOKIE_SECURE` | Cookie refresh solo por HTTPS | `false` |
+| `CORS_ALLOWED_ORIGINS` | Orígenes permitidos | `http://localhost:4200,http://localhost:8081` |
+| `DEMO_PASSWORD` | Clave de los usuarios demo | `Demo2026*` |
 
-El perfil `demo`, activado por `start.sh`, carga de forma idempotente los usuarios
-`superadmin`, `compras` y `nomina`, cinco categorías, quince productos y tres
-empleados. La contraseña inicial para los tres usuarios es `Demo2026*`, salvo que se
-cambie `DEMO_PASSWORD`.
+## Decisiones importantes
+- **Capas por módulo** en el backend y **carpetas por funcionalidad** en Angular.
+- **Transacción en el servicio de compras**, para no dejar registros a medias.
+- **Versión en el producto:** un cambio sobre datos desactualizados responde 409.
+- **JWT sin sesión HTTP**, con refresh token en cookie HttpOnly.
+- **Flyway** para versionar el esquema.
 
-## Pruebas del núcleo
+Detalle en [docs/decisiones.md](docs/decisiones.md).
+
+## Núcleo obligatorio
+Las pruebas usan PostgreSQL con Testcontainers. Con Docker encendido:
+`cd backend && ./mvnw verify`.
 
 | Punto | Dónde se demuestra |
 |---|---|
-| Migraciones Flyway | `backend/src/main/resources/db/migration/`; `MigrationIT` |
-| Autenticación y autorización 401/403 | `SecurityConfig`, `AuthorizationIT`, `ValidationIT` |
-| CORS permitido y rechazado | `SecurityConfig`, `CorsIT` |
-| Productos, conflicto de versión y consultas | `ProductController`, `ProductConflictIT`, `ProductQueryCountIT` |
-| Compra transaccional y rollback | `PurchaseService`, `PurchaseRollbackIT` |
-| Empleados y liquidación simple | `PayrollService`, `PayrollIT` |
-| Usuarios demo y alta por superadmin | `DemoUserLoader`, `UserController`, `UserManagementIT`, `DemoDataIT` |
+| 1. Transacción y rollback | `PurchaseService`, `PurchaseRollbackIT` |
+| 2. Concurrencia optimista (409) | `ProductController`, `ProductConflictIT` |
+| 3. Listado paginado sin N+1 | `ProductController`, `ProductQueryCountIT` |
+| 4. Errores de validación uniformes | `ValidationIT` |
+| 5. Autenticación, roles y 403 | `SecurityConfig`, `AuthorizationIT`, `UserManagementIT` |
+| 6. Migraciones versionadas | `backend/src/main/resources/db/migration/`, `MigrationIT` |
+| 7. Pruebas contra PostgreSQL | Pruebas `*IT` con Testcontainers |
+| 8. Un comando y datos de ejemplo | `start.sh`, `DemoUserLoader`, `DemoDataIT` |
 
-Las pruebas de integración usan PostgreSQL mediante Testcontainers y se ejecutan con
-Maven Failsafe durante `verify`. Requieren Docker disponible.
+## Uso de IA
+| Herramienta | Para qué se usó |
+|---|---|
+| Claude (chat) | Planear `AGENTS.md`, skills y fases; redactar el borrador del manual y del README |
+| Codex (agente) | Desarrollar el proyecto por fases siguiendo `AGENTS.md` y las skills |
 
-## Decisiones y uso de IA
+Al agotarse los tokens de uso del agente, solucioné manualmente algunas fallas:
+- Código en los mensajes de error al usuario
+- Formateo en el CSS
 
-Las decisiones de arquitectura y alcance están en [`docs/decisiones.md`](docs/decisiones.md).
-Las correcciones de IA registradas durante el desarrollo están en
-[`docs/uso-ia.md`](docs/uso-ia.md).
-
-## Pendiente y límites
-
-- La nómina no calcula prestaciones ni reglas legales colombianas.
-- El Compose no empaqueta el backend ni Angular en contenedores; `start.sh` inicia
-  esos dos servicios localmente.
-- El manual de usuario y las capturas de la aplicación quedan pendientes.
+Registro completo en [docs/uso-ia.md](docs/uso-ia.md).
